@@ -16,7 +16,7 @@ export function signToken(user) {
 export const cookieOptions = () => ({
   httpOnly: true, // not readable by JavaScript -> safe from XSS token theft
   secure: env.isProd,
-  sameSite: 'strict', // not sent on cross-site requests -> CSRF protection
+  sameSite: env.isProd ? 'none' : 'strict',
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: '/',
 });

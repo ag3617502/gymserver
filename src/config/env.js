@@ -10,7 +10,10 @@ const schema = z.object({
   CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema.safeParse({
+  ...process.env,
+  MONGO_URI: process.env.MONGO_URI || process.env.MONGODB_URI,
+});
 
 if (!parsed.success) {
   console.error('Invalid environment configuration:');
