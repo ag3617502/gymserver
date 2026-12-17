@@ -161,10 +161,17 @@ export async function overview(req, res) {
       { $group: { _id: { $dayOfWeek: { date: '$checkInAt', timezone: tz } }, count: { $sum: 1 } } },
     ]),
     // Renewal rate: share of members who bought more than one subscription.
+    // $facet avoids a MongoDB 6.0.1 SBE bug on back-to-back $group stages referencing an accumulator.
     Subscription.aggregate([
       { $match: { tenantId, isCancelled: false } },
       { $group: { _id: '$memberId', n: { $sum: 1 } } },
-      { $group: { _id: null, members: { $sum: 1 }, renewed: { $sum: { $cond: [{ $gt: ['$n', 1] }, 1, 0] } } } },
+      { $facet: { members: [{ $count: 'count' }], renewed: [{ $match: { n: { $gt: 1 } } }, { $count: 'count' }] } },
+      {
+        $project: {
+          members: { $ifNull: [{ $first: '$members.count' }, 0] },
+          renewed: { $ifNull: [{ $first: '$renewed.count' }, 0] },
+        },
+      },
     ]),
     Member.aggregate([{ $match: { tenantId, isArchived: false } }, { $group: { _id: '$goal', count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
   ]);
