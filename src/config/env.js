@@ -25,6 +25,9 @@ if (!parsed.success) {
 
 export const env = Object.freeze({
   ...parsed.data,
-  isProd: parsed.data.NODE_ENV === 'production',
+  isProd:
+    parsed.data.NODE_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'preview',
   clientOrigins: parsed.data.CLIENT_ORIGIN.split(',').map((o) => o.trim()),
 });

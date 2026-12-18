@@ -19,8 +19,8 @@ async function uniqueSlug(name) {
   return slug;
 }
 
-function sendSession(res, user, tenant, status = 200) {
-  res.cookie(AUTH_COOKIE, signToken(user), cookieOptions());
+function sendSession(req, res, user, tenant, status = 200) {
+  res.cookie(AUTH_COOKIE, signToken(user), cookieOptions(req));
   res.status(status).json({ success: true, user: user.toJSON ? user.toJSON() : user, tenant });
 }
 
@@ -44,7 +44,7 @@ export async function registerGym(req, res) {
   try {
     const owner = await User.create({ tenantId: tenant._id, name: ownerName, email, phone, password, role: 'owner' });
     await Plan.insertMany(DEFAULT_PLANS.map((p) => ({ ...p, tenantId: tenant._id })));
-    sendSession(res, owner, tenant, 201);
+    sendSession(req, res, owner, tenant, 201);
   } catch (err) {
     // Roll back the half-created tenant (works without replica-set transactions).
     await Promise.all([
@@ -70,7 +70,7 @@ export async function login(req, res) {
   if (!tenant || tenant.status !== 'active') throw ApiError.forbidden('This gym account is suspended');
 
   await User.updateOne({ _id: user._id, tenantId: user.tenantId }, { lastLoginAt: new Date() });
-  sendSession(res, user, tenant);
+  sendSession(req, res, user, tenant);
 }
 
 const DUMMY_HASH = bcrypt.hashSync('timing-safe-dummy-password', 12);
@@ -80,8 +80,8 @@ async function fakeCompare() {
 }
 
 /** POST /api/auth/logout */
-export function logout(_req, res) {
-  res.clearCookie(AUTH_COOKIE, { ...cookieOptions(), maxAge: undefined });
+export function logout(req, res) {
+  res.clearCookie(AUTH_COOKIE, { ...cookieOptions(req), maxAge: undefined });
   res.json({ success: true });
 }
 
@@ -100,5 +100,5 @@ export async function changePassword(req, res) {
   user.password = newPassword;
   user.tokenVersion += 1;
   await user.save();
-  sendSession(res, user, req.tenant);
+  sendSession(req, res, user, req.tenant);
 }

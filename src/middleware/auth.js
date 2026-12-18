@@ -13,13 +13,16 @@ export function signToken(user) {
   );
 }
 
-export const cookieOptions = () => ({
-  httpOnly: true, // not readable by JavaScript -> safe from XSS token theft
-  secure: env.isProd,
-  sameSite: env.isProd ? 'none' : 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  path: '/',
-});
+export const cookieOptions = (req) => {
+  const isHttps = env.isProd || Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+  return {
+    httpOnly: true, // not readable by JavaScript -> safe from XSS token theft
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  };
+};
 
 function extractToken(req) {
   if (req.cookies?.[AUTH_COOKIE]) return req.cookies[AUTH_COOKIE];
