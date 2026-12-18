@@ -30,6 +30,7 @@ export function createApp() {
   app.use(rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
   if (!env.isProd) app.use(morgan('dev'));
 
+  app.get('/', (_req, res) => res.json({ ok: true, service: 'gym-saas-server' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   // Serverless entrypoints (e.g. Vercel) import the app directly without calling start().
   app.use(
